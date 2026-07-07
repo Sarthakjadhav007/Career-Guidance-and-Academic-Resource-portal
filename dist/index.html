@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Career Guidance Portal | Login</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <main class="page fade-in">
+    <section class="card-surface">
+      <div class="brand">
+        <div>
+          <h1 class="brand-title">Career Guidance Portal</h1>
+          <p class="brand-tagline">Your personalized pathway to smarter study and career choices.</p>
+        </div>
+        <div class="pill">Student + Counselor Access</div>
+      </div>
+
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h2>Your Journey Starts Here.</h2>
+          <p>
+            Access personalized guidance, curated resources, and expert counseling
+            to shape your academic and professional future.
+          </p>
+        </div>
+
+        <div class="auth-box">
+          <form class="form" id="loginForm" action="./login" method="POST">
+            <input class="input" type="email" name="email" id="email" placeholder="Email address" required />
+            <input class="input" type="password" name="password" id="password" placeholder="Password" required />
+
+            <div class="auth-actions">
+              <button class="btn" type="submit">Login</button>
+              <button class="btn btn-outline" type="button" onclick="window.location='signup.html'">Sign In</button>
+            </div>
+
+            <div class="divider"><span>OR</span></div>
+
+            <button class="btn btn-google" type="button" id="googleLogin">
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="18">
+              Login with Google
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Load Firebase and Main Logic as a Module -->
+  <script type="module">
+    import { auth } from './js/firebase.js';
+    import { signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+    // Handle Google Login
+    document.getElementById('googleLogin').addEventListener('click', async () => {
+      const provider = new GoogleAuthProvider();
+      try {
+        const result = await signInWithPopup(auth, provider);
+        console.log("User logged in:", result.user);
+        window.location.href = 'dashboard.html';
+      } catch (error) {
+        alert("Google Sign-In failed: " + error.message);
+      }
+    });
+
+    // Handle Form Email/Password Login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        window.location.href = 'dashboard.html';
+      } catch (error) {
+        alert("Login failed: " + error.message);
+      }
+    });
+  </script>
+  <script src="js/main.js"></script>
+</body>
+</html>

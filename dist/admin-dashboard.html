@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Dashboard - Career Guidance Portal</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <style>
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .stat-card h3 { margin: 0; font-size: 1.5rem; color: var(--bg-1); }
+    .stat-card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    
+    .file-manager {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    .admin-table th, .admin-table td {
+      padding: 15px;
+      text-align: left;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .admin-table th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    .admin-table tr:hover {
+      background: rgba(56, 189, 248, 0.02);
+    }
+    .btn-delete {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-delete:hover {
+      background: #ef4444;
+      color: white;
+    }
+    .badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-branch { background: #e0f2fe; color: #0369a1; }
+    .badge-sem { background: #f0fdf4; color: #166534; }
+  </style>
+</head>
+<body>
+  <main class="page fade-in">
+    <section class="card-surface" style="background: rgba(255, 255, 255, 0.95) !important;">
+      <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <div>
+          <h1 class="brand-title">Admin Control Panel</h1>
+          <p class="brand-tagline">Manage uploaded resources and monitor activity.</p>
+        </div>
+        <button class="btn btn-outline" onclick="logout()">Logout</button>
+      </div>
+
+      <div class="admin-stats">
+        <div class="stat-card">
+          <lord-icon src="https://cdn.lordicon.com/whtovonw.json" trigger="loop" colors="primary:#0ea5e9" style="width:40px;height:40px"></lord-icon>
+          <div>
+            <h3 id="totalFiles">0</h3>
+            <p>Total Papers</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <lord-icon src="https://cdn.lordicon.com/qhviklyi.json" trigger="loop" colors="primary:#f59e0b" style="width:40px;height:40px"></lord-icon>
+          <div>
+            <h3 id="totalUsers">0</h3>
+            <p>Active Students</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="file-manager">
+        <h3 style="font-family: 'Fraunces', serif;">Resource Repository</h3>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Details</th>
+              <th>Uploader</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminPaperList">
+            <!-- Data loaded via JS -->
+            <tr><td colspan="5" style="text-align:center; padding: 40px;">Loading records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function fetchAdminData() {
+        try {
+            const res = await fetch('./pyq');
+            const papers = await res.json();
+            
+            document.getElementById('totalFiles').innerText = papers.length;
+            
+            const list = document.getElementById('adminPaperList');
+            list.innerHTML = '';
+            
+            if (papers.length === 0) {
+                list.innerHTML = '<tr><td colspan="5" style="text-align:center;">No papers found.</td></tr>';
+                return;
+            }
+
+            papers.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <strong style="color:var(--bg-1)">${p.subject}</strong>
+                    </td>
+                    <td>
+                        <span class="badge badge-branch">${p.branch.toUpperCase()}</span>
+                        <span class="badge badge-sem">Sem ${p.semester}</span>
+                        <span style="font-size:0.8rem; color:var(--muted)">| ${p.year}</span>
+                    </td>
+                    <td><span style="font-size:0.9rem;">ID: ${p.uploaderId || 'N/A'}</span></td>
+                    <td><span style="font-size:0.8rem; color:var(--muted)">${p.createdAt || 'Recent'}</span></td>
+                    <td style="display:flex; gap:10px;">
+                        <a href="${p.fileUrl}" target="_blank" class="btn btn-outline" style="padding: 6px 10px; font-size:0.75rem;">View</a>
+                        <button class="btn-delete" onclick="deletePaper(${p.id})">Delete</button>
+                    </td>
+                `;
+                list.appendChild(tr);
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function deletePaper(id) {
+        if (!confirm('Are you sure you want to delete this resource? This action cannot be undone.')) return;
+        
+        try {
+            // We'll update the servlet to handle DELETE or a specific parameter
+            const res = await fetch(`./pyq?id=${id}&action=delete`, { method: 'POST' });
+            if (res.ok) {
+                alert('File moved to archive/deleted successfully.');
+                fetchAdminData();
+            } else {
+                alert('Failed to delete. Access denied or server error.');
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    function logout() {
+        window.location = "index.html";
+    }
+
+    window.onload = fetchAdminData;
+  </script>
+</body>
+</html>

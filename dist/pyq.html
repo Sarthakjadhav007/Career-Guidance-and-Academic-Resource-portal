@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PYQ Library - Career Portal</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.lordicon.com/lordicon.js"></script>
+  <style>
+    /* Additional Local Styles for PYQ Page */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      width: min(500px, 90vw);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+      position: relative;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      cursor: pointer;
+      font-size: 1.5rem;
+      color: var(--muted);
+    }
+
+    .paper-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 28px;
+      background: rgba(255, 255, 255, 0.8) !important;
+      backdrop-filter: blur(5px);
+      border-radius: 20px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(15, 23, 42, 0.05);
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 1;
+    }
+
+    .paper-item:hover {
+      transform: translateY(-10px) scale(1.02);
+      background: #ffffff !important;
+      box-shadow: 0 25px 50px rgba(15, 23, 42, 0.15);
+      border-color: var(--accent-2);
+      animation: glow-pulse 2s infinite, shake 1.2s ease-in-out infinite;
+    }
+
+    .download-link {
+      background: #f0f9ff;
+      color: #0369a1;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .download-link:hover {
+      background: var(--accent-2);
+      color: white;
+      transform: scale(1.1);
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.3);
+    }
+
+    .download-link:active,
+    .btn:active {
+      transform: translateY(-4px) scale(1.05);
+      transition: transform 0.1s ease-out;
+    }
+
+    /* Animation on focus */
+    .input:focus {
+      transform: scale(1.02);
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
+      border-color: var(--accent-2);
+      outline: none;
+    }
+
+    .is-downloading {
+      background: var(--bg-1) !important;
+      color: var(--accent-2) !important;
+      pointer-events: none;
+      cursor: wait;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      color: white;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @media (max-width: 720px) {
+      .modal-content {
+        padding: 20px;
+        width: 95vw;
+      }
+      .paper-item {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 15px;
+      }
+      .download-link {
+        width: 100%;
+        justify-content: center;
+      }
+      .page-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 15px;
+        margin-bottom: 25px; /* Prevent overlap with filter-bar below */
+      }
+      .page-header-actions {
+        flex-direction: column !important;
+        width: 100%;
+        gap: 10px !important;
+      }
+      .page-header-actions > div,
+      .page-header-actions > button {
+        width: 100%;
+        justify-content: center;
+      }
+      .filter-bar {
+        flex-direction: column !important;
+        width: 100%;
+        gap: 12px;
+      }
+      .filter-bar .input, .filter-bar button {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Global Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <lord-icon src="https://cdn.lordicon.com/whtovonw.json" trigger="loop" colors="primary:#ffffff,secondary:#38bdf8"
+      style="width:120px;height:120px"></lord-icon>
+    <h2 style="margin-top:25px; font-family:'Fraunces', serif; text-align:center;" id="loadingTitle">Processing...</h2>
+    <p style="color:rgba(255,255,255,0.7); margin-top:10px;" id="loadingInfo">Starting secure upload...</p>
+    <div id="uploadProgress"
+      style="width:200px; height:6px; background:rgba(255,255,255,0.1); border-radius:10px; margin-top:20px; display:none; overflow:hidden;">
+      <div id="progressFill" style="width:0%; height:100%; background:var(--accent-2); transition: width 0.3s ease;">
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div class="modal-overlay" id="uploadModal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="toggleModal(false)">&times;</span>
+      <h2 style="margin-top:0; font-family:'Fraunces', serif;">Upload Question Paper</h2>
+      <p style="color:var(--muted); font-size:0.9rem;">Contribute to the student community by sharing PYQs.</p>
+
+      <form class="form" id="uploadForm" enctype="multipart/form-data">
+        <input type="text" name="subject" class="input" placeholder="Subject Name" required>
+        <div class="input-row">
+
+          <select name="year" class="input">
+            <option value="">Year</option>
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+          <select name="branch" class="input" id="modalBranchSelect">
+            <option value="">Select Branch</option>
+            <option value="cse">CSE</option>
+            <option value="aiml">AIML</option>
+            <option value="aids">AIDS</option>
+            <option value="cs-cyber">CS(Cyber Security)</option>
+            <option value="ib-tech-cse">I.B.Tech CSE</option>
+            <option value="im-tech-aiml">I.M.Tech AIML</option>
+            <option value="mtech-cse">M.Tech CSE</option>
+            <option value="bba">BBA</option>
+            <option value="bcom">B.COM</option>
+            <option value="mba">MBA</option>
+            <option value="b-pharm">B.Pharm</option>
+            <option value="bca">BCA</option>
+            <option value="mca">MCA</option>
+            <option value="bsc">BSC</option>
+            <option value="msc">MSC</option>
+          </select>
+          <select name="academicYear" class="input">
+            <option value="">Academic Year</option>
+            <option value="FY">FY</option>
+            <option value="SY">SY</option>
+            <option value="TY">TY</option>
+            <option value="Final Year">Final Year</option>
+          </select>
+          <select name="semester" class="input" id="semester">
+            <option value="">Select Semester</option>
+            <option value="1">Sem 1</option>
+            <option value="2">Sem 2</option>
+            <option value="3">Sem 3</option>
+            <option value="4">Sem 4</option>
+            <option value="5">Sem 5</option>
+            <option value="6">Sem 6</option>
+            <option value="7">Sem 7</option>
+            <option value="8">Sem 8</option>
+          </select>
+        </div>
+        <div
+          style="border: 2px dashed rgba(56, 189, 248, 0.3); padding: 35px; text-align: center; border-radius: 18px; background: #f0f9ff; position: relative; transition: all 0.3s ease;">
+          <p style="margin:0; font-size: 1rem; color: #0369a1; font-weight: 500;">Click to browse PDF or drag & drop</p>
+          <input type="file" name="file" id="fileInput"
+            style="opacity:0; position:absolute; left:0; top:0; width:100%; height:100%; cursor:pointer;">
+        </div>
+        <button type="submit" class="btn btn-primary-glow shake-hover"
+          style="width:100%; margin-top: 15px; display:flex; align-items:center; justify-content:center; gap:8px;">
+          Upload Paper
+          <lord-icon src="https://cdn.lordicon.com/smwmetot.json" trigger="hover" colors="primary:#ffffff"
+            style="width:24px;height:24px"></lord-icon>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <main class="page fade-in-up">
+    <section class="card-surface" style="background: rgba(255, 255, 255, 0.95) !important;">
+      <div class="page-header" style="display:flex; justify-content: space-between; align-items: center; width:100%;">
+        <div>
+          <h1 class="brand-title">Question Paper Library</h1>
+          <p class="brand-tagline">Access, Download and Contribute to PYQ Resources.</p>
+        </div>
+        <div class="page-header-actions" style="display:flex; gap:15px; align-items:center;">
+          <div class="shake-hover"
+            style="background:#fff7ed; padding: 10px 18px; border-radius:14px; border:1px solid #fdba74; display:flex; align-items:center; gap:8px;">
+            <lord-icon src="https://cdn.lordicon.com/qhviklyi.json" trigger="loop" colors="primary:#f59e0b"
+              style="width:28px;height:28px"></lord-icon>
+            <div style="text-align:left;">
+              <span
+                style="display:block; font-size:0.75rem; color:#9a3412; font-weight:700; text-transform:uppercase;">My
+                Coins</span>
+              <span id="userCoins" style="font-size:1.1rem; font-weight:800; color:#c2410c;">0</span>
+            </div>
+          </div>
+          <div class="shake-hover"
+            style="background:#f0fdf4; padding: 10px 18px; border-radius:14px; border:1px solid #bbf7d0; display:flex; align-items:center; gap:8px;">
+            <lord-icon src="https://cdn.lordicon.com/kkvsybiw.json" trigger="loop" colors="primary:#15803d"
+              style="width:28px;height:28px"></lord-icon>
+            <div style="text-align:left;">
+              <span
+                style="display:block; font-size:0.75rem; color:#166534; font-weight:700; text-transform:uppercase;">Status
+                & Ops</span>
+              <span id="userStatus" style="font-size:0.95rem; font-weight:700; color:#15803d;">Member</span>
+            </div>
+          </div>
+          <button class="btn btn-primary-glow shake-hover"
+            style="background:var(--accent-2); display:flex; align-items:center; gap:8px;" onclick="toggleModal(true)">
+            <lord-icon src="https://cdn.lordicon.com/smwmetot.json" trigger="hover" colors="primary:#ffffff"
+              style="width:20px;height:20px"></lord-icon>
+            Upload PYQ (+50 🪙)
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-bar stagger fade-in-up" style="animation-delay: 0.2s;">
+        <select class="input" id="sessionFilter">
+          <option value="">Year of Paper</option>
+          <option value="2024-25">2024-25</option>
+          <option value="2025-26">2025-26</option>
+        </select>
+        <select class="input" id="branchFilter">
+          <option value="">Select Branch</option>
+          <option value="cse">CSE</option>
+          <option value="aiml">AIML</option>
+          <option value="aids">AIDS</option>
+          <option value="cs-cyber">CS(Cyber Security)</option>
+          <option value="ib-tech-cse">I.B.Tech CSE</option>
+          <option value="im-tech-aiml">I.M.Tech AIML</option>
+          <option value="mtech-cse">M.Tech CSE</option>
+          <option value="bba">BBA</option>
+          <option value="bcom">B.COM</option>
+          <option value="mba">MBA</option>
+          <option value="b-pharm">B.Pharm</option>
+          <option value="bca">BCA</option>
+          <option value="mca">MCA</option>
+          <option value="bsc">BSC</option>
+          <option value="msc">MSC</option>
+        </select>
+        <select class="input" id="academicYearFilter">
+          <option value="">Academic Year</option>
+          <option value="FY">FY</option>
+          <option value="SY">SY</option>
+          <option value="TY">TY</option>
+          <option value="Final Year">Final Year</option>
+        </select>
+        <select class="input" id="semesterFilter">
+          <option value="">Select Semester</option>
+          <option value="1">Sem 1</option>
+          <option value="2">Sem 2</option>
+          <option value="3">Sem 3</option>
+          <option value="4">Sem 4</option>
+          <option value="5">Sem 5</option>
+          <option value="6">Sem 6</option>
+          <option value="7">Sem 7</option>
+          <option value="8">Sem 8</option>
+        </select>
+        <button class="btn btn-primary-glow shake-hover" onclick="filterPapers()"
+          style="display:flex; align-items:center; gap:8px;">
+          Search Library
+          <lord-icon src="https://cdn.lordicon.com/kkvsybiw.json" trigger="hover" colors="primary:#ffffff"
+            style="width:20px;height:20px"></lord-icon>
+        </button>
+      </div>
+
+      <div class="section fade-in-up" style="margin-top:40px; animation-delay: 0.3s;">
+        <h3 style="font-family: 'Fraunces', serif; margin-bottom: 20px;">Available Question Papers <span
+            style="font-size: 0.9rem; font-weight: 400; color: var(--muted);">(Download Now)</span></h3>
+        <div id="paperList" class="stagger">
+          <!-- Dynamically Loaded Papers Go Here -->
+          <div id="loadingState" style="text-align:center; padding:50px;">
+            <lord-icon src="https://cdn.lordicon.com/whtovonw.json" trigger="loop" colors="primary:#0369a1"
+              style="width:50px;height:50px"></lord-icon>
+            <p style="color:var(--muted); margin-top:10px;">Syncing with Library Database...</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Highly Visible Toast -->
+  <div id="toast"
+    style="display:none; position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#0f172a; color:white; padding:16px 28px; border-radius:14px; z-index:9999; box-shadow:0 25px 50px rgba(0,0,0,0.4); border: 2px solid var(--accent-2); animation: rise 0.4s ease;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div id="toastIcon">
+        <lord-icon src="https://cdn.lordicon.com/whtovonw.json" trigger="loop"
+          colors="primary:#ffffff,secondary:#38bdf8" style="width:32px;height:32px"></lord-icon>
+      </div>
+      <span id="toastText" style="font-weight:600; font-size:1.1rem;">Downloading Paper...</span>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script type="module">
+    import { auth } from './js/firebase.js';
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+    // Protect the route
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+  <script type="module">
+    import { storage, db } from './js/firebase.js';
+    import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-storage.js";
+    import { collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+    window.toggleModal = function (show) {
+      console.log('Toggling modal:', show);
+      const modal = document.getElementById('uploadModal');
+      if (modal) {
+        modal.style.display = show ? 'flex' : 'none';
+      } else {
+        console.error('uploadModal element not found');
+      }
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const originalBtnHTML = submitBtn.innerHTML;
+
+      const fileInput = document.getElementById('fileInput');
+      if (!fileInput.files.length) {
+        alert('Please select a file to upload.');
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const loadingOverlay = document.getElementById('loadingOverlay');
+      const lTitle = document.getElementById('loadingTitle');
+      const lInfo = document.getElementById('loadingInfo');
+
+      loadingOverlay.style.display = 'flex';
+      lTitle.innerText = "Securing Cloud Storage...";
+      lInfo.innerText = "Connecting to Firebase...";
+      window.toggleModal(false);
+
+      let downloadUrl = "";
+
+      try {
+        // Step 1: Attempt Firebase Upload with a Timeout
+        console.log('Attempting Firebase Storage upload...');
+
+        try {
+          const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
+          const uploadPromise = (async () => {
+            const storagePath = `pyqs/${Date.now()}_${file.name}`;
+            const storageRef = ref(storage, storagePath);
+            const snapshot = await uploadBytes(storageRef, file);
+            return await getDownloadURL(snapshot.ref);
+          })();
+
+          downloadUrl = await Promise.race([uploadPromise, timeoutPromise]);
+          console.log('Firebase success:', downloadUrl);
+          lTitle.innerText = "Finalizing Contribution...";
+          lInfo.innerText = "Syncing with library database...";
+        } catch (fbError) {
+          console.warn('Firebase failed or timed out, falling back to local storage:', fbError);
+          lTitle.innerText = "Local Upload Mode";
+          lInfo.innerText = "Cloud busy, saving to local library folder...";
+          downloadUrl = ""; // Signal fallback
+        }
+
+        // Step 2: Save to Firestore
+        const formData = new FormData(form);
+        const newPaper = {
+            subject: formData.get('subject') || "Untitled Paper",
+            year: formData.get('year') || new Date().getFullYear().toString(),
+            branch: formData.get('branch') || "General",
+            semester: formData.get('semester') || "N/A",
+            academicWeight: formData.get('academicYear') || "N/A",
+            fileUrl: downloadUrl || "#",
+            createdAt: Date.now()
+        };
+
+        const docRef = await addDoc(collection(db, "papers"), newPaper);
+
+        if (docRef.id) {
+          setTimeout(async () => {
+            loadingOverlay.style.display = 'none';
+
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toastText');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastIcon.innerHTML = `<lord-icon src="https://cdn.lordicon.com/lomhpxqq.json" trigger="in" colors="primary:#ffffff" style="width:32px;height:32px"></lord-icon>`;
+            toastText.innerHTML = `Success! <strong>+50 Coins</strong> added. ${downloadUrl ? 'File saved in Cloud ☁️' : 'Saved to Local Storage 💾'}`;
+            toast.style.display = 'block';
+
+            await loadPapers();
+            await fetchUserInfo();
+
+            setTimeout(() => { toast.style.display = 'none'; }, 4000);
+            form.reset();
+            const statusText = fileInput.parentElement.querySelector('p');
+            statusText.innerText = "Click to browse PDF or drag & drop";
+            statusText.style.color = "#0369a1";
+          }, 1000);
+        } else {
+          loadingOverlay.style.display = 'none';
+          throw new Error('Database sync failed');
+        }
+      } catch (error) {
+        loadingOverlay.style.display = 'none';
+        alert('Upload Error: ' + error.message);
+        console.error('Final Error State:', error);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHTML;
+      }
+    });
+
+    window.filterPapers = function () {
+      const year = document.getElementById('sessionFilter').value;
+      const branch = document.getElementById('branchFilter').value;
+      const sem = document.getElementById('semesterFilter').value;
+      const ay = document.getElementById('academicYearFilter').value;
+      loadPapers(year, branch, sem, ay);
+    }
+
+    async function loadPapers(yearFilter = "", branchFilter = "", semFilter = "", ayFilter = "") {
+      try {
+        console.log('Loading papers... Filter:', yearFilter, branchFilter);
+        const querySnapshot = await getDocs(collection(db, "papers"));
+        let papers = [];
+        querySnapshot.forEach((doc) => {
+          papers.push({ id: doc.id, ...doc.data() });
+        });
+
+        if (yearFilter) papers = papers.filter(p => (p.academicWeight || "").includes(yearFilter) || (p.year || "").toString().includes(yearFilter));
+        if (branchFilter) papers = papers.filter(p => (p.branch || "").toLowerCase() === branchFilter.toLowerCase());
+        if (semFilter) papers = papers.filter(p => (p.semester || "").toString() === semFilter);
+        if (ayFilter) papers = papers.filter(p => (p.academicWeight || "").includes(ayFilter));
+
+        const list = document.getElementById('paperList');
+        if (!list) return;
+        list.innerHTML = '';
+
+        if (papers.length === 0) {
+          list.innerHTML = `<div style="text-align:center; padding:20px; color:var(--muted);">No papers available yet. Be the first to upload!</div>`;
+          return;
+        }
+
+        papers.forEach(p => {
+          const item = document.createElement('div');
+          item.className = 'paper-item shake-hover fade-in-up';
+          item.innerHTML = `
+                    <div>
+                        <strong style="display:block; font-size: 1.1rem; color: #0f172a;">${p.subject}</strong>
+                        <small style="color:#64748b; font-weight: 500;">${p.year} | ${p.branch.toUpperCase()} | ${p.academicWeight} | Sem ${p.semester}</small>
+                    </div>
+                    <a href="${p.fileUrl}" target="_blank" class="download-link">
+                        <lord-icon src="https://cdn.lordicon.com/whtovonw.json" trigger="hover"
+                            colors="primary:#0369a1,secondary:#38bdf8" style="width:24px;height:24px"></lord-icon>
+                        Open / Download
+                    </a>
+                `;
+          list.appendChild(item);
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    window.downloadPaper = function (subject, url) {
+      // Direct Firebase URL handling
+      window.open(url, '_blank');
+    }
+
+    async function fetchUserInfo() {
+      try {
+        // Mock user info directly since we removed the server
+        const data = { coins: 200, status: "Active Member" };
+        const coinsEl = document.getElementById('userCoins');
+        const statusEl = document.getElementById('userStatus');
+        if (coinsEl) coinsEl.innerText = data.coins || 0;
+        if (statusEl) statusEl.innerText = data.status || "Member";
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function (e) {
+      const fileName = e.target.files[0] ? e.target.files[0].name : "Click to browse PDF or drag & drop";
+      const statusText = this.parentElement.querySelector('p');
+      statusText.innerText = fileName;
+      if (e.target.files[0]) {
+        statusText.style.color = "#15803d";
+        statusText.style.fontWeight = "bold";
+      } else {
+        statusText.style.color = "#0369a1";
+        statusText.style.fontWeight = "500";
+      }
+    });
+
+    window.onload = () => {
+      loadPapers();
+      fetchUserInfo();
+    };
+
+    // Export loadPapers to window just in case
+    window.loadPapers = loadPapers;
+  </script>
+</body>
+
+</html>

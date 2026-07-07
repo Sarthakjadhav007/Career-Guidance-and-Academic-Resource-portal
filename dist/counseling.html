@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Counseling Request</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    #questionText {
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: #0f172a;
+      line-height: 1.6;
+      margin-bottom: 25px;
+      display: block;
+    }
+
+    #optionsGrid {
+      display: grid;
+      gap: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page fade-in">
+    <section class="card-surface">
+      <div class="brand">
+        <div>
+          <h1 class="brand-title">Counseling Request</h1>
+          <p class="brand-tagline">Tell us where you are stuck and we will guide you.</p>
+        </div>
+
+
+        <div id="typeSelection" class="section">
+          <h3>Career Assessment Quiz</h3>
+          <p>Enter your marks and choose your level to start the quiz.</p>
+          <div class="form" style="margin-bottom: 20px; max-width: 300px;">
+            <input class="input" type="number" id="userMarks" placeholder="Enter your marks (%)" required />
+          </div>
+          <div class="role-grid">
+            <button class="role-card" onclick="startAssessment('10th')">
+              <h4>10th Student Quiz</h4>
+              <p>10 Questions on Logic & Interest</p>
+            </button>
+            <button class="role-card" onclick="startAssessment('12th')">
+              <h4>12th Student Quiz</h4>
+              <p>10 Questions on Aptitude & Preference</p>
+            </button>
+          </div>
+        </div>
+
+        <div id="assessmentContainer" class="section" style="display:none;">
+          <h3 id="assessmentTitle">Assessment</h3>
+          <div id="questionBox" class="mini-card">
+            <p id="questionText"></p>
+            <div id="optionsGrid" class="form"></div>
+          </div>
+          <div id="resultBox" class="mini-card" style="display:none;">
+            <h4>Your Recommendation</h4>
+            <p id="recommendationText"></p>
+            <div id="subOptions" class="section"></div>
+            <button class="btn" onclick="location.reload()">Start Over</button>
+          </div>
+        </div>
+    </section>
+  </main>
+  <!-- Load Firebase and Main Logic as a Module -->
+  <script type="module">
+    import { auth } from './js/firebase.js';
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+    // Protect the route
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        window.location.href = 'index.html';
+      }
+    });
+
+    // Provide logout function globally if needed
+    window.logout = async () => {
+      await auth.signOut();
+      window.location.href = 'index.html';
+    };
+  </script>
+  <script src="js/main.js"></script>
+</body>
+</html>
