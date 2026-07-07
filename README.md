@@ -3,7 +3,7 @@
 ## Project Description
 This project is a web-based platform that provides career guidance for
 students after 10th and 12th and academic resources like previous year
-question papers for engineering students.
+question papers for engineering students. This project will increase the PYQ of Engineering students.
 
 ## Features
 - Firebase Authentication
